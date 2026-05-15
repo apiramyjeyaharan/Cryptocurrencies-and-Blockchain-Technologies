@@ -1,0 +1,28 @@
+Q4 Design Document - Cross-Chain Atomic Swap
+
+1) Explanation of coinExchangeScript:
+
+I implemented coinExchangeScript using OP_IF / OP_ELSE / OP_ENDIF conditional logic.
+
+- IF branch (redeem with secret): 
+  The recipient must provide a secret x such that HASH160(x) matches the committed hash, 
+  and provide their valid signature (OP_CHECKSIG).
+
+- ELSE branch (refund path): 
+  Both the sender and recipient must provide valid signatures (2-of-2 multisig).
+
+This creates a Hash Time Lock Contract (HTLC) pattern.
+
+2) How it fits into the bigger picture of the atomic swap:
+
+This script is the core mechanism that makes the swap atomic and trustless. 
+Alice locks her BTC on Testnet3 using this script so that Bob can claim it only if he knows the secret x. 
+Bob does the same on BCY Testnet. When Alice reveals x to claim Bob’s coins, Bob can immediately use the same x to claim Alice’s coins. 
+If no one reveals x, both parties can safely refund their coins after the timelock expires.
+
+3) Why Alice can always get her money back if Bob doesn't redeem it:
+
+- The ELSE branch uses 2-of-2 multisig combined with nLockTime. 
+- After the locktime period passes, both Alice and Bob can jointly sign to return the coins to Alice.
+- A simple 1-of-2 multisig would not be safe because one party could steal the funds immediately. 
+  The combination of hash lock + timelock ensures the swap is atomic and secure.
